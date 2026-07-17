@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Send Notifications - Admin</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f4f4f4; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .container { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); max-width: 600px; width: 90%; }
+    h1 { color: #333; margin-top: 0; }
+    label { display: block; margin: 15px 0 5px; color: #555; font-weight: 600; font-size: 14px; }
+    input, textarea { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 15px; box-sizing: border-box; }
+    input:focus, textarea:focus { border-color: #007bff; outline: none; }
+    button { background: #007bff; color: white; padding: 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin-top: 20px; }
+    button:hover { background: #0056b3; }
+    .result { margin-top: 20px; padding: 15px; border-radius: 6px; display: none; font-weight: 600; text-align: center; }
+    .success { background: #d4edda; color: #155724; }
+    .error { background: #f8d7da; color: #721c24; }
+    .back-link { display: block; text-align: center; margin-top: 20px; color: #007bff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📱 Send Push Notification</h1>
+    
+    <label>Device Subscription JSON</label>
+    <textarea id="subscription" rows="6" placeholder='Paste the subscription JSON from browser console here...'></textarea>
+
+    <label>Notification Title</label>
+    <input type="text" id="title" placeholder="e.g., New Update Available!">
+
+    <label>Message</label>
+    <textarea id="body" rows="3" placeholder="Type your notification message here..."></textarea>
+
+    <label>Click URL (optional)</label>
+    <input type="url" id="url" placeholder="https://ajith.arhan.vercel.app">
+
+    <button onclick="sendNotification()">Send Notification</button>
+    
+    <div id="result" class="result"></div>
+    <a href="/" class="back-link">← Back to Website</a>
+  </div>
+
+  <script>
+    async function sendNotification() {
+      const title = document.getElementById('title').value;
+      const body = document.getElementById('body').value;
+      const url = document.getElementById('url').value;
+      const subText = document.getElementById('subscription').value;
+      const resultDiv = document.getElementById('result');
+
+      if (!title || !body || !subText) {
+        alert('Please fill in Title, Message, and Subscription');
+        return;
+      }
+
+      let subscription;
+      try {
+        subscription = JSON.parse(subText);
+      } catch (e) {
+        alert('Invalid JSON. Make sure you copied the entire { ... } block from the console.');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/send-notification', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ subscription, title, body, url: url || '/' })
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          resultDiv.className = 'result success';
+          resultDiv.textContent = '✅ Notification sent successfully!';
+          resultDiv.style.display = 'block';
+        } else {
+          resultDiv.className = 'result error';
+          resultDiv.textContent = '❌ Error: ' + (result.error || 'Failed to send');
+          resultDiv.style.display = 'block';
+        }
+      } catch (error) {
+        resultDiv.className = 'result error';
+        resultDiv.textContent = '❌ Network error: ' + error.message;
+        resultDiv.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>
